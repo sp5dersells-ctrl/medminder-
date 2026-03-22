@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedMinder</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f13;
+    --surface: #16181f;
+    --surface2: #1e2029;
+    --border: #2a2d3a;
+    --accent: #7effa0;
+    --accent2: #56cfff;
+    --warn: #ffb347;
+    --danger: #ff6b6b;
+    --text: #eef0f7;
+    --muted: #6b6f82;
+    --taken: #2a3a2f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .clock {
+    font-size: 13px;
+    color: var(--accent2);
+    letter-spacing: 1px;
+  }
+
+  .date-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Notification banner */
+  #notif-banner {
+    margin: 16px 16px 0;
+    padding: 12px 16px;
+    background: #1a1600;
+    border: 1px solid var(--warn);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--warn);
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #notif-banner button {
+    margin-left: auto;
+    background: var(--warn);
+    color: #000;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  /* Today's reminders */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 20px 20px 10px;
+  }
+
+  .reminder-card {
+    margin: 0 16px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.3s ease;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reminder-card.taken {
+    background: var(--taken);
+    border-color: #3a5040;
+    opacity: 0.7;
+  }
+
+  .reminder-card.overdue .time-badge {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .reminder-card.upcoming .time-badge {
+    color: var(--accent2);
+    border-color: var(--accent2);
+  }
+
+  .reminder-card.due-now .time-badge {
+    color: var(--accent);
+    border-color: var(--accent);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .pill-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    background: var(--surface2);
+  }
+
+  .med-info { flex: 1; min-width: 0; }
+
+  .med-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .med-dose {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .time-badge {
+    font-size: 12px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .take-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .take-btn:hover { background: var(--accent); color: #000; }
+
+  .taken-check {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #2d5c38;
+    color: var(--accent);
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .delete-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .delete-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 2;
+  }
+
+  .empty .big { font-size: 36px; margin-bottom: 8px; }
+
+  /* Add form */
+  .add-section {
+    margin: 8px 16px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .add-toggle {
+    width: 100%;
+    padding: 16px;
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  .add-toggle .plus {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: transform 0.2s;
+  }
+
+  .add-toggle.open .plus { transform: rotate(45deg); }
+
+  .add-form {
+    display: none;
+    padding: 0 16px 16px;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .add-form.open { display: flex; }
+
+  .form-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+  }
+
+  label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); }
+
+  select option { background: var(--surface2); }
+
+  .add-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s;
+  }
+
+  .add-btn:hover { opacity: 0.85; }
+
+  /* Progress bar */
+  .progress-section {
+    padding: 12px 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  .progress-text {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo">Med<span>Minder</span></div>
+    <div class="clock" id="clock">--:--</div>
+  </div>
+  <div class="date-label" id="date-label">Loading...</div>
+</header>
+
+<div id="notif-banner">
+  <span>⚠ Enable notifications to get medicine alerts</span>
+  <button onclick="requestNotifications()">Enable</button>
+</div>
+
+<div class="progress-section" id="progress-section" style="display:none">
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="progress-text" id="progress-text"></div>
+</div>
+
+<div class="section-label">TODAY'S MEDICINES</div>
+<div id="reminders-list"></div>
+
+<div style="padding: 20px 16px 10px">
+  <div class="add-section">
+    <button class="add-toggle" id="add-toggle" onclick="toggleForm()">
+      <span class="plus">+</span> Add medicine reminder
+    </button>
+    <div class="add-form" id="add-form">
+      <div class="form-group">
+        <label>Medicine Name</label>
+        <input type="text" id="med-name" placeholder="e.g. Vitamin D" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Dose</label>
+          <input type="text" id="med-dose" placeholder="e.g. 1 tablet" />
+        </div>
+        <div class="form-group">
+          <label>Time</label>
+          <input type="time" id="med-time" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Icon</label>
+        <select id="med-icon">
+          <option value="💊">💊 Pill</option>
+          <option value="🧴">🧴 Liquid</option>
+          <option value="💉">💉 Injection</option>
+          <option value="🌿">🌿 Supplement</option>
+          <option value="🫀">🫀 Heart med</option>
+          <option value="🧠">🧠 Mental health</option>
+          <option value="😴">😴 Sleep aid</option>
+          <option value="⚡">⚡ Energy</option>
+        </select>
+      </div>
+      <button class="add-btn" onclick="addMedicine()">+ Add Reminder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────
+  let medicines = JSON.parse(localStorage.getItem('medminder_meds') || '[]');
+  let takenToday = JSON.parse(localStorage.getItem('medminder_taken_' + today()) || '[]');
+  let notifTimers = {};
+
+  function today() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function save() {
+    localStorage.setItem('medminder_meds', JSON.stringify(medicines));
+    localStorage.setItem('medminder_taken_' + today(), JSON.stringify(takenToday));
+  }
+
+  // ── Clock ──────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('date-label').textContent =
+      now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── Notifications ──────────────────────────────────
+  function checkNotifPermission() {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'default') {
+      document.getElementById('notif-banner').style.display = 'flex';
+    }
+  }
+
+  function requestNotifications() {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') {
+        document.getElementById('notif-banner').style.display = 'none';
+        scheduleAll();
+      }
+    });
+  }
+
+  function scheduleAll() {
+    Object.values(notifTimers).forEach(clearTimeout);
+    notifTimers = {};
+    medicines.forEach(m => scheduleNotif(m));
+  }
+
+  function scheduleNotif(med) {
+    if (Notification.permission !== 'granted') return;
+    if (takenToday.includes(med.id)) return;
+
+    const now = new Date();
+    const [h, min] = med.time.split(':').map(Number);
+    const target = new Date();
+    target.setHours(h, min, 0, 0);
+
+    const diff = target - now;
+    if (diff > 0 && diff < 86400000) {
+      notifTimers[med.id] = setTimeout(() => {
+        new Notification('MedMinder 💊', {
+          body: `Time to take your ${med.name} — ${med.dose}`,
+          icon: '💊'
+        });
+        render();
+      }, diff);
+    }
+  }
+
+  // ── Status ─────────────────────────────────────────
+  function getStatus(timeStr) {
+    const now = new Date();
+    const [h, m] = timeStr.split(':').map(Number);
+    const target = new Date();
+    target.setHours(h, m, 0, 0);
+    const diff = (target - now) / 60000; // minutes
+    if (diff < -30) return 'overdue';
+    if (diff <= 5) return 'due-now';
+    return 'upcoming';
+  }
+
+  function fmtTime(timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    const d = new Date();
+    d.setHours(h, m);
+    return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ── Render ─────────────────────────────────────────
+  function render() {
+    const list = document.getElementById('reminders-list');
+    const sorted = [...medicines].sort((a, b) => a.time.localeCompare(b.time));
+
+    if (sorted.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="big">💊</div>No medicines yet.<br>Add your first reminder below!</div>`;
+      document.getElementById('progress-section').style.display = 'none';
+      return;
+    }
+
+    // Progress
+    const taken = sorted.filter(m => takenToday.includes(m.id)).length;
+    document.getElementById('progress-section').style.display = 'flex';
+    document.getElementById('progress-fill').style.width = (taken / sorted.length * 100) + '%';
+    document.getElementById('progress-text').textContent = `${taken}/${sorted.length} taken`;
+
+    list.innerHTML = sorted.map(med => {
+      const isTaken = takenToday.includes(med.id);
+      const status = isTaken ? '' : getStatus(med.time);
+      const statusLabel = isTaken ? '✓ taken' : status === 'overdue' ? '! overdue' : status === 'due-now' ? '▶ now' : fmtTime(med.time);
+
+      return `
+        <div class="reminder-card ${isTaken ? 'taken' : status}" id="card-${med.id}">
+          <div class="pill-icon">${med.icon}</div>
+          <div class="med-info">
+            <div class="med-name">${med.name}</div>
+            <div class="med-dose">${med.dose}</div>
+          </div>
+          <div class="time-badge">${statusLabel}</div>
+          ${isTaken
+            ? `<div class="taken-check">✓</div>`
+            : `<button class="take-btn" onclick="markTaken('${med.id}')" title="Mark as taken">✓</button>`
+          }
+          <button class="delete-btn" onclick="deleteMed('${med.id}')" title="Delete">✕</button>
+        </div>`;
+    }).join('');
+  }
+
+  // ── Actions ────────────────────────────────────────
+  function markTaken(id) {
+    if (!takenToday.includes(id)) {
+      takenToday.push(id);
+      save();
+      render();
+    }
+  }
+
+  function deleteMed(id) {
+    medicines = medicines.filter(m => m.id !== id);
+    takenToday = takenToday.filter(t => t !== id);
+    save();
+    render();
+  }
+
+  function toggleForm() {
+    const form = document.getElementById('add-form');
+    const btn = document.getElementById('add-toggle');
+    form.classList.toggle('open');
+    btn.classList.toggle('open');
+  }
+
+  function addMedicine() {
+    const name = document.getElementById('med-name').value.trim();
+    const dose = document.getElementById('med-dose').value.trim();
+    const time = document.getElementById('med-time').value;
+    const icon = document.getElementById('med-icon').value;
+
+    if (!name || !time) {
+      alert('Please enter a medicine name and time!');
+      return;
+    }
+
+    const med = {
+      id: Date.now().toString(),
+      name,
+      dose: dose || '1 dose',
+      time,
+      icon
+    };
+
+    medicines.push(med);
+    save();
+    scheduleNotif(med);
+    render();
+
+    // Reset form
+    document.getElementById('med-name').value = '';
+    document.getElementById('med-dose').value = '';
+    document.getElementById('med-time').value = '';
+    toggleForm();
+  }
+
+  // Reset taken list at midnight
+  function checkMidnightReset() {
+    const key = 'medminder_last_day';
+    const lastDay = localStorage.getItem(key);
+    const todayStr = today();
+    if (lastDay !== todayStr) {
+      takenToday = [];
+      localStorage.setItem(key, todayStr);
+      save();
+    }
+  }
+
+  // ── Init ───────────────────────────────────────────
+  checkMidnightReset();
+  checkNotifPermission();
+  render();
+  scheduleAll();
+  setInterval(render, 30000); // refresh status every 30s
+  setInterval(checkMidnightReset, 60000);
+</script>
+</body>
+</html>
